@@ -104,6 +104,10 @@ td.t{font-variant-numeric:tabular-nums}
 </header>
 
 <main>
+  <div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap">
+    <input id="uBackend" type="text" value="http://localhost:8080" aria-label="Backend URL" style="flex:1;min-width:210px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit">
+    <button id="bBackendTop" type="button" style="background:#2563eb;color:#fff;border-color:#2563eb">Connect</button>
+  </div>
   <div class="top">
     <section class="box hero" aria-live="polite">
       <svg class="eye" id="eye" viewBox="0 0 300 300" role="img" aria-label="Live eye state">
@@ -383,11 +387,14 @@ async function connectWebSerial(){
     $("bSerial").textContent="Connect ESP32 (USB)";
   }
 }
-$("bBackend").onclick=function(){
-  API_BASE="http://localhost:8080";
+function connectToBackend(){
+  var u=$("uBackend")?$("uBackend").value.trim().replace(/\/+$/,""):"http://localhost:8080";
+  API_BASE=u||"http://localhost:8080";
   connect();loadPorts();
-  toast("Connecting to local Java backend (localhost:8080)...");
-};
+  toast("Connecting to "+API_BASE+"...");
+}
+$("bBackend").onclick=connectToBackend;
+if($("bBackendTop"))$("bBackendTop").onclick=connectToBackend;
 $("bSerial").onclick=connectWebSerial;
 $("bReset").onclick=function(){cmd("RESET","Counters reset")};
 $("bTest").onclick=function(){cmd("TEST","Buzzer test sent")};
