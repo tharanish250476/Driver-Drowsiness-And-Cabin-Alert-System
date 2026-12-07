@@ -462,6 +462,7 @@ public class DrowsinessServer {
     }
 
     static void reply(HttpExchange ex, int code, String type, byte[] body) throws IOException {
+        ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
         ex.getResponseHeaders().set("Content-Type", type);
         ex.getResponseHeaders().set("Cache-Control", "no-store");
         ex.sendResponseHeaders(code, body.length);
@@ -537,6 +538,7 @@ public class DrowsinessServer {
             reply(ex, 200, "text/csv; charset=utf-8", b.toString().getBytes(StandardCharsets.UTF_8));
         });
         s.createContext("/stream", ex -> {
+            ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
             ex.getResponseHeaders().set("Content-Type", "text/event-stream");
             ex.getResponseHeaders().set("Cache-Control", "no-cache");
             ex.sendResponseHeaders(200, 0);

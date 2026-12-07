@@ -177,6 +177,7 @@ td.t{font-variant-numeric:tabular-nums}
           <label for="sPort">Serial port</label>
           <select id="sPort"><option value="auto">Auto-detect</option></select>
           <button id="bSerial" type="button">Connect ESP32 (USB)</button>
+          <button id="bBackend" type="button">Connect Backend</button>
         </div>
       </div>
     </section>
@@ -223,15 +224,19 @@ function tick(){var n=new Date();$("ctime").textContent=n.toLocaleTimeString([],
 setInterval(tick,1000);tick();
 
 // ---- server link ----
+var API_BASE=(location.hostname==="localhost"||location.hostname==="127.0.0.1")?"":"http://localhost:8080";
+var activeES=null;
 function connect(){
-  var es=new EventSource("/stream");
+  if(activeES){try{activeES.close()}catch(e){}}
+  var es=new EventSource(API_BASE+"/stream");
+  activeES=es;
   es.onopen=function(){backend=true;loadEvents();render()};
-  es.onerror=function(){backend=false;S=null;render()};
+  es.onerror=function(){if(!serialPort){backend=false;S=null;render()}};
   es.addEventListener("state",function(e){S=JSON.parse(e.data);recv=performance.now();backend=true;sample();render()});
   es.addEventListener("event",function(e){addEv(JSON.parse(e.data))});
 }
 function loadEvents(){
-  fetch("/api/events").then(function(r){return r.json()}).then(function(a){evs=a;drawLog()}).catch(function(){});
+  fetch(API_BASE+"/api/events").then(function(r){return r.json()}).then(function(a){evs=a;drawLog()}).catch(function(){});
 }
 function addEv(e){
   if(evs.some(function(x){return x.id===e.id}))return;
@@ -317,7 +322,7 @@ function cmd(c,done){
     serialWriter.write(new TextEncoder().encode(c+"\n")).then(function(){if(done)toast(done)}).catch(function(){toast("Serial write failed")});
     return;
   }
-  fetch("/api/cmd?c="+encodeURIComponent(c),{method:"POST"}).then(function(r){return r.json()}).then(function(j){
+  fetch(API_BASE+"/api/cmd?c="+encodeURIComponent(c),{method:"POST"}).then(function(r){return r.json()}).then(function(j){
     if(j.ok){if(done)toast(done)}else toast(j.error||"Command failed")
   }).catch(function(){toast("Backend not reachable")});
 }
@@ -378,6 +383,11 @@ async function connectWebSerial(){
     $("bSerial").textContent="Connect ESP32 (USB)";
   }
 }
+$("bBackend").onclick=function(){
+  API_BASE="http://localhost:8080";
+  connect();loadPorts();
+  toast("Connecting to local Java backend (localhost:8080)...");
+};
 $("bSerial").onclick=connectWebSerial;
 $("bReset").onclick=function(){cmd("RESET","Counters reset")};
 $("bTest").onclick=function(){cmd("TEST","Buzzer test sent")};
@@ -385,9 +395,9 @@ $("sTh").onchange=function(){cmd("THRESH_"+$("sTh").value,"Threshold updated")};
 $("cMute").onchange=function(){cmd($("cMute").checked?"MUTE_ON":"MUTE_OFF")};
 $("sFilter").onchange=drawLog;
 $("bClear").onclick=function(){evs=[];drawLog()};
-$("sPort").onchange=function(){fetch("/api/port?name="+encodeURIComponent($("sPort").value),{method:"POST"}).then(function(){toast("Port selection saved")})};
+$("sPort").onchange=function(){fetch(API_BASE+"/api/port?name="+encodeURIComponent($("sPort").value),{method:"POST"}).then(function(){toast("Port selection saved")})};
 function loadPorts(){
-  fetch("/api/ports").then(function(r){return r.json()}).then(function(a){
+  fetch(API_BASE+"/api/ports").then(function(r){return r.json()}).then(function(a){
     var sel=$("sPort"),cur=sel.value;
     sel.innerHTML='<option value="auto">Auto-detect</option>'+a.map(function(p){
       var o=document.createElement("option");o.value=p.name;o.textContent=p.desc||p.name;return o.outerHTML}).join("");
