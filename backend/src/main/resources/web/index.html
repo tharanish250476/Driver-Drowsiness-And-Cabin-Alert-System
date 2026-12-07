@@ -368,6 +368,8 @@ async function connectWebSerial(){
     }
     serialPort=await navigator.serial.requestPort();
     await serialPort.open({baudRate:115200});
+    if(activeES){try{activeES.close()}catch(e){}activeES=null}
+    backend=false;
     serialWriter=serialPort.writable.getWriter();
     $("bSerial").textContent="Disconnect USB";
     toast("ESP32 connected via USB");
@@ -387,7 +389,14 @@ async function connectWebSerial(){
     $("bSerial").textContent="Connect ESP32 (USB)";
   }
 }
-function connectToBackend(){
+async function connectToBackend(){
+  if(serialPort){
+    try{if(serialReader)await serialReader.cancel()}catch(e){}
+    try{if(serialWriter)serialWriter.releaseLock()}catch(e){}
+    try{await serialPort.close()}catch(e){}
+    serialPort=null;serialWriter=null;serialReader=null;
+    $("bSerial").textContent="Connect ESP32 (USB)";
+  }
   var u=$("uBackend")?$("uBackend").value.trim().replace(/\/+$/,""):"http://localhost:8080";
   API_BASE=u||"http://localhost:8080";
   connect();loadPorts();
