@@ -333,6 +333,7 @@ function cmd(c,done){
 function parseSerialLine(line){
   line=line.trim();if(!line)return;
   var now=Date.now();
+  recv=performance.now();
   if(!S)S={connected:true,port:"USB Serial",firmware:"-",connectedAt:now,uptimeMs:0,lastDataMs:now,eye:"-",status:"WAITING",closedCount:0,openCount:0,drowsyAlerts:0,closedMs:0,longestMs:0,thresholdMs:2000,muted:false,simulate:false};
   S.connected=true;S.lastDataMs=now;
   if(line.indexOf("READY")===0){
