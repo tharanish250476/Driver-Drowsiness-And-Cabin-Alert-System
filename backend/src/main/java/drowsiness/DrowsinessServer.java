@@ -335,8 +335,6 @@ public class DrowsinessServer {
                 if (!verified) {
                     if (now - start > 6000) break;           // nothing sensible here
                     if (now - lastPing > 2000) { send("PING"); lastPing = now; }
-                } else if (now - lastRx > 4000) {
-                    break;                                    // heartbeat lost
                 }
             }
         } catch (InterruptedException ie) {
