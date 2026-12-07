@@ -268,7 +268,7 @@ function render(){
     setPill("wait","Waiting for ESP32");hint=s.message;verdict="Waiting for ESP32";
     $("dConn").textContent="Waiting";
   }else{
-    live=s.live;
+    live=s.live||!!serialPort||s.connected;
     setPill(live?"ok":"wait",live?("ESP32 connected - "+s.port+(s.simulate?" (simulated)":"")):"ESP32 connected, no data");
     $("dConn").textContent=live?"Live":"No data";
     if(!live){key="nodata";verdict="No data";hint="The port is open but the ESP32 stopped sending."}
