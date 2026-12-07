@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 660" width="960" height="660" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="960" height="660" fill="#ffffff"/>
+  <text x="30" y="40" font-size="22" font-weight="700" fill="#14263a">Driver Drowsiness Monitor - wiring diagram</text>
+  <text x="30" y="62" font-size="13" fill="#5d7188">ESP32-S3 + IR eye sensor + 16x2 I2C LCD + buzzer</text>
+
+  <!-- PC / USB -->
+  <rect x="640" y="18" width="290" height="70" rx="10" fill="#eef3f8" stroke="#3c6a99" stroke-width="2"/>
+  <text x="785" y="44" font-size="14" font-weight="700" fill="#14263a" text-anchor="middle">Laptop / PC</text>
+  <text x="785" y="63" font-size="12" fill="#14263a" text-anchor="middle">Java backend + web dashboard</text>
+  <text x="785" y="79" font-size="12" fill="#14263a" text-anchor="middle">http://localhost:8080</text>
+  <path d="M480 118 V100 H640" fill="none" stroke="#3c6a99" stroke-width="4"/>
+  <text x="630" y="94" font-size="12" fill="#3c6a99" text-anchor="end">USB data cable (power + serial)</text>
+
+  <!-- ESP32 board -->
+  <rect x="380" y="118" width="200" height="380" rx="12" fill="#1f2d3d" stroke="#0d1b2a" stroke-width="3"/>
+  <rect x="452" y="108" width="56" height="20" rx="4" fill="#9aa9b8" stroke="#0d1b2a" stroke-width="2"/>
+  <text x="480" y="165" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">ESP32-S3</text>
+  <text x="480" y="185" font-size="12" fill="#c5d3e0" text-anchor="middle">Dev board</text>
+  <g font-size="13" fill="#ffffff">
+    <text x="392" y="195">3V3</text>
+    <text x="392" y="230">GPIO 4</text>
+    <text x="392" y="265">GND</text>
+    <text x="392" y="385">GPIO 5</text>
+    <text x="392" y="435">GND</text>
+    <g text-anchor="end">
+      <text x="568" y="195">GND</text>
+      <text x="568" y="230">5V</text>
+      <text x="568" y="265">GPIO 8 (SDA)</text>
+      <text x="568" y="300">GPIO 9 (SCL)</text>
+    </g>
+  </g>
+
+  <!-- IR sensor -->
+  <rect x="50" y="125" width="180" height="165" rx="10" fill="#fdf0d9" stroke="#b86e00" stroke-width="2"/>
+  <text x="140" y="152" font-size="15" font-weight="700" fill="#14263a" text-anchor="middle">IR eye sensor</text>
+  <text x="140" y="170" font-size="11" fill="#5d7188" text-anchor="middle">(eye-blink module)</text>
+  <g font-size="13" fill="#14263a" text-anchor="end">
+    <text x="218" y="195">VCC</text>
+    <text x="218" y="230">OUT</text>
+    <text x="218" y="265">GND</text>
+  </g>
+
+  <!-- Buzzer -->
+  <rect x="50" y="340" width="180" height="120" rx="10" fill="#f1e4f8" stroke="#7b3fa0" stroke-width="2"/>
+  <text x="140" y="364" font-size="15" font-weight="700" fill="#14263a" text-anchor="middle">Active buzzer</text>
+  <g font-size="13" fill="#14263a" text-anchor="end">
+    <text x="218" y="385">+ (long leg / S)</text>
+    <text x="218" y="435">- (GND)</text>
+  </g>
+
+  <!-- LCD -->
+  <rect x="730" y="125" width="200" height="205" rx="10" fill="#e4f2e6" stroke="#2e7d32" stroke-width="2"/>
+  <text x="830" y="152" font-size="15" font-weight="700" fill="#14263a" text-anchor="middle">16x2 LCD (I2C)</text>
+  <text x="830" y="170" font-size="11" fill="#5d7188" text-anchor="middle">address 0x27 (or 0x3F)</text>
+  <g font-size="13" fill="#14263a">
+    <text x="742" y="195">GND</text>
+    <text x="742" y="230">VCC</text>
+    <text x="742" y="265">SDA</text>
+    <text x="742" y="300">SCL</text>
+  </g>
+
+  <!-- ===== wires (all straight, no crossings) ===== -->
+  <!-- IR VCC -> 3V3 -->
+  <path d="M230 190 H380" stroke="#d32f2f" stroke-width="4" fill="none"/>
+  <!-- IR OUT -> GPIO4 -->
+  <path d="M230 225 H380" stroke="#ef6c00" stroke-width="4" fill="none"/>
+  <!-- IR GND -> GND -->
+  <path d="M230 260 H380" stroke="#111111" stroke-width="4" fill="none"/>
+  <!-- Buzzer + -> GPIO5 -->
+  <path d="M230 380 H380" stroke="#7b3fa0" stroke-width="4" fill="none"/>
+  <!-- Buzzer - -> GND -->
+  <path d="M230 430 H380" stroke="#111111" stroke-width="4" fill="none"/>
+  <!-- LCD GND -->
+  <path d="M580 190 H730" stroke="#111111" stroke-width="4" fill="none"/>
+  <!-- LCD VCC <- 5V -->
+  <path d="M580 225 H730" stroke="#8e0000" stroke-width="4" fill="none"/>
+  <!-- LCD SDA <- GPIO8 -->
+  <path d="M580 260 H730" stroke="#1565c0" stroke-width="4" fill="none"/>
+  <!-- LCD SCL <- GPIO9 -->
+  <path d="M580 295 H730" stroke="#2e9e4f" stroke-width="4" fill="none"/>
+
+  <!-- pin dots -->
+  <g fill="#ffffff" stroke="#14263a" stroke-width="2">
+    <circle cx="230" cy="190" r="5"/><circle cx="230" cy="225" r="5"/><circle cx="230" cy="260" r="5"/>
+    <circle cx="230" cy="380" r="5"/><circle cx="230" cy="430" r="5"/>
+    <circle cx="380" cy="190" r="5"/><circle cx="380" cy="225" r="5"/><circle cx="380" cy="260" r="5"/>
+    <circle cx="380" cy="380" r="5"/><circle cx="380" cy="430" r="5"/>
+    <circle cx="580" cy="190" r="5"/><circle cx="580" cy="225" r="5"/><circle cx="580" cy="260" r="5"/><circle cx="580" cy="295" r="5"/>
+    <circle cx="730" cy="190" r="5"/><circle cx="730" cy="225" r="5"/><circle cx="730" cy="260" r="5"/><circle cx="730" cy="295" r="5"/>
+  </g>
+
+  <!-- wire labels -->
+  <g font-size="12" font-weight="600">
+    <text x="305" y="183" fill="#d32f2f" text-anchor="middle">3.3 V</text>
+    <text x="305" y="218" fill="#ef6c00" text-anchor="middle">signal</text>
+    <text x="305" y="253" fill="#111111" text-anchor="middle">GND</text>
+    <text x="305" y="373" fill="#7b3fa0" text-anchor="middle">signal</text>
+    <text x="305" y="423" fill="#111111" text-anchor="middle">GND</text>
+    <text x="655" y="183" fill="#111111" text-anchor="middle">GND</text>
+    <text x="655" y="218" fill="#8e0000" text-anchor="middle">5 V</text>
+    <text x="655" y="253" fill="#1565c0" text-anchor="middle">SDA</text>
+    <text x="655" y="288" fill="#2e9e4f" text-anchor="middle">SCL</text>
+  </g>
+
+  <!-- notes -->
+  <rect x="30" y="520" width="900" height="120" rx="10" fill="#f7f9fb" stroke="#d3dde8"/>
+  <g font-size="13" fill="#14263a">
+    <text x="48" y="546" font-weight="700">Wiring notes</text>
+    <text x="48" y="568">1. Power the IR sensor and buzzer from 3V3; power the LCD backpack from 5V (the board's 5V pin, available when powered over USB).</text>
+    <text x="48" y="588">2. Every GND goes to a GND pin of the ESP32 - all grounds must be common.</text>
+    <text x="48" y="608">3. Pins are set at the top of DriverDrowsiness.ino (PIN_IR, PIN_BUZZER, PIN_SDA, PIN_SCL) - change them there if you wire differently.</text>
+    <text x="48" y="628">4. Use a USB cable that carries data (not charge-only). The same cable powers the board and sends the readings to the Java backend.</text>
+  </g>
+</svg>

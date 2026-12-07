@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driver Drowsiness Monitor</title>
+<style>
+:root{
+  --bg:#eef3f8;--panel:#ffffff;--line:#d3dde8;--text:#14263a;--muted:#5d7188;
+  --ok:#0a8f7e;--alert:#d63a3a;--warn:#b86e00;--info:#3c6a99;--sclera:#f4f8fb;--iris:#2b6f8f;
+  --okbg:#dff4f0;--alertbg:#fde6e6;--warnbg:#fdf0d9;--infobg:#e4edf6;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --bg:#0b1724;--panel:#12263a;--line:#24405c;--text:#e6eef6;--muted:#8da2b8;
+  --ok:#3dd6c0;--alert:#ff6464;--warn:#ffb454;--info:#7fb2e5;--sclera:#dbe6ef;--iris:#3a9bbd;
+  --okbg:#12384a;--alertbg:#46222b;--warnbg:#44361d;--infobg:#1b3550;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body{--accent:var(--muted)}
+body[data-s="normal"]{--accent:var(--ok)}
+body[data-s="drowsy"]{--accent:var(--alert)}
+body[data-s="nodata"]{--accent:var(--warn)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:13px}
+.hr{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.clock{text-align:right;font-variant-numeric:tabular-nums;line-height:1.2}
+.clock b{display:block;font-size:20px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;background:var(--infobg);color:var(--info)}
+.pill i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.ok i{animation:beat 1.4s infinite}
+.pill.bad{background:var(--alertbg);color:var(--alert)}
+.pill.wait{background:var(--warnbg);color:var(--warn)}
+@keyframes beat{50%{opacity:.35}}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 40px;display:grid;gap:22px}
+.top{display:grid;gap:22px;grid-template-columns:minmax(300px,420px) 1fr}
+@media (max-width:820px){.top{grid-template-columns:1fr}header{padding:14px 16px}main{padding:16px}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{margin:0 0 12px;font-size:15px;font-weight:650}
+.hero{text-align:center;border-color:var(--accent);transition:border-color .3s}
+body[data-s="drowsy"] .hero{animation:alarm 1s infinite}
+@keyframes alarm{50%{background:var(--alertbg)}}
+.eye{width:100%;max-width:300px;height:auto}
+.ringbg{fill:none;stroke:var(--line);stroke-width:8}
+.ring{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round;transform:rotate(-90deg);transform-origin:150px 150px}
+.lid{fill:var(--panel);transform-box:fill-box;transition:transform .12s ease-out;transform:scaleY(0)}
+.lid.t{transform-origin:top}.lid.b{transform-origin:bottom}
+.eye.closed .lid{transform:scaleY(1)}
+.shut{fill:none;stroke:var(--text);stroke-width:5;stroke-linecap:round;opacity:0;transition:opacity .12s}
+.eye.closed .shut{opacity:1}
+.outline{fill:none;stroke:var(--text);stroke-width:5;stroke-linejoin:round}
+.verdict{font-size:26px;font-weight:700;margin:6px 0 2px;color:var(--accent)}
+.hint{color:var(--muted);font-size:13px;min-height:20px}
+.closedtime{margin-top:10px;font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:18px}
+.tile{padding:2px 0 2px 14px;border-left:4px solid var(--line)}
+.tile.c{border-color:var(--warn)}.tile.o{border-color:var(--ok)}.tile.a{border-color:var(--alert)}.tile.l{border-color:var(--info)}
+.tile b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums;font-weight:700}
+.tile span{color:var(--muted);font-size:13px}
+.two{display:grid;gap:22px;grid-template-columns:1fr 1fr}
+@media (max-width:700px){.two{grid-template-columns:1fr}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ctl{display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row label{font-size:14px}
+button,select,.btn{font:inherit;font-size:14px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;text-decoration:none;display:inline-block}
+button:hover:not(:disabled),.btn:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.danger{color:var(--alert)}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+.strip{display:flex;gap:2px;height:34px;align-items:stretch}
+.strip i{flex:1;min-width:2px;border-radius:2px;background:var(--line)}
+.strip i.n{background:var(--ok)}.strip i.c{background:var(--warn)}.strip i.d{background:var(--alert)}
+.legend{display:flex;gap:16px;color:var(--muted);font-size:12px;margin-top:8px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--line)}
+.legend .n::before{background:var(--ok)}.legend .c::before{background:var(--warn)}.legend .d::before{background:var(--alert)}
+.tw{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:600;font-size:13px}
+td.t{font-variant-numeric:tabular-nums}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.tag.CLOSED{background:var(--warnbg);color:var(--warn)}.tag.OPEN,.tag.NORMAL{background:var(--okbg);color:var(--ok)}
+.tag.DROWSY{background:var(--alertbg);color:var(--alert)}.tag.SYSTEM{background:var(--infobg);color:var(--info)}
+.empty{color:var(--muted);text-align:center;padding:22px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-s="offline">
+<header>
+  <div>
+    <h1>Driver Drowsiness Monitor</h1>
+    <div class="sub">Live data from the ESP32-S3 through the Java backend</div>
+  </div>
+  <div class="hr">
+    <span class="pill bad" id="pill"><i></i><span id="pilltxt">Backend offline</span></span>
+    <div class="clock"><b id="ctime">--:--:--</b><span class="sub" id="cdate">&nbsp;</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="top">
+    <section class="box hero" aria-live="polite">
+      <svg class="eye" id="eye" viewBox="0 0 300 300" role="img" aria-label="Live eye state">
+        <circle class="ringbg" cx="150" cy="150" r="130"/>
+        <circle class="ring" id="ring" cx="150" cy="150" r="130" stroke-dasharray="0 817"/>
+        <defs><clipPath id="clip"><path d="M60 150 Q150 70 240 150 Q150 230 60 150 Z"/></clipPath></defs>
+        <g clip-path="url(#clip)">
+          <rect x="50" y="70" width="200" height="160" style="fill:var(--sclera)"/>
+          <circle cx="150" cy="150" r="40" style="fill:var(--iris)"/>
+          <circle cx="150" cy="150" r="17" fill="#0b1724"/>
+          <circle cx="161" cy="139" r="6" fill="#fff" opacity=".85"/>
+          <rect class="lid t" x="50" y="66" width="200" height="84"/>
+          <rect class="lid b" x="50" y="150" width="200" height="84"/>
+        </g>
+        <path class="outline" d="M60 150 Q150 70 240 150 Q150 230 60 150 Z"/>
+        <path class="shut" d="M60 150 Q150 178 240 150"/>
+      </svg>
+      <div class="verdict" id="verdict">Not connected</div>
+      <div class="hint" id="hint">Start the Java server, then plug in the ESP32.</div>
+      <div class="closedtime" id="ctimeline">Eyes closed for 0.0 s of 2.0 s</div>
+    </section>
+
+    <section class="box">
+      <h2>Live counts</h2>
+      <div class="tiles">
+        <div class="tile c"><b id="nC">0</b><span>Times eyes closed</span></div>
+        <div class="tile o"><b id="nO">0</b><span>Times eyes opened</span></div>
+        <div class="tile a"><b id="nD">0</b><span>Drowsy alerts</span></div>
+        <div class="tile l"><b id="nL">0.0 s</b><span>Longest eyes-closed</span></div>
+      </div>
+      <h2>Last 60 seconds</h2>
+      <div class="strip" id="strip" aria-hidden="true"></div>
+      <div class="legend"><span class="n">Eyes open, normal</span><span class="c">Eyes closed</span><span class="d">Drowsy</span></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="box">
+      <h2>ESP32 details</h2>
+      <dl class="kv">
+        <dt>Connection</dt><dd id="dConn">Offline</dd>
+        <dt>Serial port</dt><dd id="dPort">-</dd>
+        <dt>Firmware</dt><dd id="dFw">-</dd>
+        <dt>Connected since</dt><dd id="dSince">-</dd>
+        <dt>ESP32 uptime</dt><dd id="dUp">-</dd>
+        <dt>Last data received</dt><dd id="dLast">-</dd>
+        <dt>Packets received</dt><dd id="dPk">0</dd>
+        <dt>Drowsy threshold</dt><dd id="dTh">-</dd>
+      </dl>
+    </section>
+    <section class="box">
+      <h2>Controls</h2>
+      <div class="ctl">
+        <div class="row">
+          <button id="bReset" disabled>Reset counters</button>
+          <button id="bTest" disabled>Test buzzer</button>
+          <a class="btn" href="/api/export.csv">Download log (CSV)</a>
+        </div>
+        <div class="row">
+          <label for="sTh">Drowsy after eyes closed for</label>
+          <select id="sTh" disabled>
+            <option value="1000">1 s</option><option value="1500">1.5 s</option><option value="2000">2 s</option>
+            <option value="3000">3 s</option><option value="4000">4 s</option><option value="5000">5 s</option>
+          </select>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="cMute" disabled> Mute the ESP32 buzzer</label>
+          <label><input type="checkbox" id="cSound"> Alarm sound in this browser</label>
+        </div>
+        <div class="row">
+          <label for="sPort">Serial port</label>
+          <select id="sPort"><option value="auto">Auto-detect</option></select>
+          <button id="bSerial" type="button">Connect ESP32 (USB)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="box">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Event log</h2>
+      <div class="row">
+        <label for="sFilter" class="sub">Show</label>
+        <select id="sFilter">
+          <option value="ALL">All events</option><option value="CLOSED">Eyes closed</option>
+          <option value="OPEN">Eyes opened</option><option value="DROWSY">Drowsy alerts</option>
+          <option value="SYSTEM">System</option>
+        </select>
+        <button id="bClear">Clear view</button>
+      </div>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Date</th><th>Time</th><th>Event</th><th>Details</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var S=null, backend=false, recv=0, evs=[], samples=[], lastSample=0, lastStatus="", wasClosedView=false;
+var C=2*Math.PI*130;
+
+function pad(n){return n<10?"0"+n:""+n}
+function fd(t){return new Date(t).toLocaleDateString(undefined,{day:"2-digit",month:"short",year:"numeric"})}
+function ft(t){return new Date(t).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+function sec(ms){return (ms/1000).toFixed(1)+" s"}
+function dur(ms){var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+"h ":"")+(h||m?m+"m ":"")+(s%60)+"s"}
+function toast(t){var e=$("toast");e.textContent=t;e.className="on";clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=""},2600)}
+
+// ---- clock ----
+function tick(){var n=new Date();$("ctime").textContent=n.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  $("cdate").textContent=n.toLocaleDateString(undefined,{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}
+setInterval(tick,1000);tick();
+
+// ---- server link ----
+function connect(){
+  var es=new EventSource("/stream");
+  es.onopen=function(){backend=true;loadEvents();render()};
+  es.onerror=function(){backend=false;S=null;render()};
+  es.addEventListener("state",function(e){S=JSON.parse(e.data);recv=performance.now();backend=true;sample();render()});
+  es.addEventListener("event",function(e){addEv(JSON.parse(e.data))});
+}
+function loadEvents(){
+  fetch("/api/events").then(function(r){return r.json()}).then(function(a){evs=a;drawLog()}).catch(function(){});
+}
+function addEv(e){
+  if(evs.some(function(x){return x.id===e.id}))return;
+  evs.unshift(e);if(evs.length>500)evs.pop();drawLog();
+  if(e.type==="DROWSY")beep();
+}
+
+// ---- 60 second strip (one slot per 0.5 s) ----
+function sample(){
+  var now=performance.now();if(now-lastSample<450||!S||!S.connected)return;lastSample=now;
+  samples.push(S.status==="DROWSY"?"d":(S.eye==="CLOSED"?"c":"n"));
+  if(samples.length>120)samples.shift();
+  var h="";for(var i=0;i<120;i++){var v=samples[i-(120-samples.length)];h+='<i class="'+(v||"")+'"></i>'}
+  $("strip").innerHTML=h;
+}
+
+// ---- rendering ----
+function setPill(cls,txt){$("pill").className="pill "+cls;$("pilltxt").textContent=txt}
+function render(){
+  var s=S,key="offline",verdict="Not connected",hint="",live=false;
+  if(!backend||!s){
+    setPill("bad","Backend offline");hint="Start the Java server (run.bat / run.sh), then reload this page.";
+    $("dConn").textContent="Backend offline";
+  }else if(!s.connected){
+    setPill("wait","Waiting for ESP32");hint=s.message;verdict="Waiting for ESP32";
+    $("dConn").textContent="Waiting";
+  }else{
+    live=s.live;
+    setPill(live?"ok":"wait",live?("ESP32 connected - "+s.port+(s.simulate?" (simulated)":"")):"ESP32 connected, no data");
+    $("dConn").textContent=live?"Live":"No data";
+    if(!live){key="nodata";verdict="No data";hint="The port is open but the ESP32 stopped sending."}
+    else if(s.status==="DROWSY"){key="drowsy";verdict="Driver is drowsy";hint="Eyes closed too long - buzzer is sounding."}
+    else{key="normal";verdict="Driver is alert";hint=s.eye==="CLOSED"?"Eyes closed - blinking":"Eyes open, driving normally"}
+  }
+  document.body.setAttribute("data-s",key);
+  $("verdict").textContent=verdict;$("hint").textContent=hint;
+  $("eye").setAttribute("class","eye"+(s&&live&&s.eye==="CLOSED"?" closed":""));
+  var ok=!!(s&&s.connected);
+  ["bReset","bTest","sTh","cMute"].forEach(function(i){$(i).disabled=!ok});
+  if(s){
+    $("nC").textContent=s.closedCount;$("nO").textContent=s.openCount;$("nD").textContent=s.drowsyAlerts;
+    $("nL").textContent=sec(s.longestMs);
+    $("dPort").textContent=s.port||"-";$("dFw").textContent=s.firmware;
+    $("dSince").textContent=s.connectedAt?fd(s.connectedAt)+", "+ft(s.connectedAt):"-";
+    $("dUp").textContent=ok?dur(s.uptimeMs):"-";
+    $("dLast").textContent=s.lastData?ft(s.lastData):"-";
+    $("dPk").textContent=s.packets;$("dTh").textContent=sec(s.thresholdMs);
+    if(document.activeElement!==$("sTh"))$("sTh").value=String(s.thresholdMs);
+    if(document.activeElement!==$("cMute"))$("cMute").checked=s.muted;
+  }else{
+    $("dPort").textContent="-";$("dFw").textContent="-";$("dSince").textContent="-";$("dUp").textContent="-";$("dLast").textContent="-";
+  }
+  lastStatus=s?s.status:"";
+}
+
+// smooth countdown ring between 0.5 s updates
+function frame(){
+  var s=S,ms=0,th=2000;
+  if(s&&s.live){th=s.thresholdMs||2000;if(s.eye==="CLOSED")ms=s.closedMs+(performance.now()-recv)}
+  var p=Math.min(1,ms/th);
+  $("ring").setAttribute("stroke-dasharray",(p*C).toFixed(1)+" "+C.toFixed(1));
+  $("ctimeline").textContent="Eyes closed for "+sec(ms)+" of "+sec(th);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function drawLog(){
+  var f=$("sFilter").value,list=evs.filter(function(e){return f==="ALL"||e.type===f}).slice(0,200),tb=$("rows");
+  if(!list.length){tb.innerHTML='<tr><td colspan="4" class="empty">No events yet - they appear here the moment the ESP32 reports them.</td></tr>';return}
+  tb.textContent="";
+  list.forEach(function(e){
+    var tr=document.createElement("tr"),label={CLOSED:"Eyes closed",OPEN:"Eyes opened",DROWSY:"Drowsy",NORMAL:"Normal",SYSTEM:"System"}[e.type]||e.type;
+    [fd(e.ts),ft(e.ts)].forEach(function(t,i){var td=document.createElement("td");td.textContent=t;if(i)td.className="t";tr.appendChild(td)});
+    var td=document.createElement("td"),sp=document.createElement("span");sp.className="tag "+e.type;sp.textContent=label;td.appendChild(sp);tr.appendChild(td);
+    var d=document.createElement("td");d.textContent=e.text;tr.appendChild(d);tb.appendChild(tr);
+  });
+}
+
+// ---- controls ----
+var serialPort=null,serialWriter=null,serialReader=null;
+function cmd(c,done){
+  if(serialWriter){
+    serialWriter.write(new TextEncoder().encode(c+"\n")).then(function(){if(done)toast(done)}).catch(function(){toast("Serial write failed")});
+    return;
+  }
+  fetch("/api/cmd?c="+encodeURIComponent(c),{method:"POST"}).then(function(r){return r.json()}).then(function(j){
+    if(j.ok){if(done)toast(done)}else toast(j.error||"Command failed")
+  }).catch(function(){toast("Backend not reachable")});
+}
+function parseSerialLine(line){
+  line=line.trim();if(!line)return;
+  var now=Date.now();
+  if(!S)S={connected:true,port:"USB Serial",firmware:"-",connectedAt:now,uptimeMs:0,lastDataMs:now,eye:"-",status:"WAITING",closedCount:0,openCount:0,drowsyAlerts:0,closedMs:0,longestMs:0,thresholdMs:2000,muted:false,simulate:false};
+  S.connected=true;S.lastDataMs=now;
+  if(line.indexOf("READY")===0){
+    var m=line.match(/READY\s+([^\s]+)/);if(m)S.firmware=m[1];
+    evs.unshift({id:Date.now(),ts:now,type:"SYSTEM",text:"ESP32 ready ("+S.firmware+")",ms:0});drawLog();
+  }else if(line.indexOf("STATE ")===0){
+    line.slice(6).split(/\s+/).forEach(function(kv){
+      var i=kv.indexOf("=");if(i<0)return;var k=kv.slice(0,i),v=kv.slice(i+1);
+      if(k==="EYE")S.eye=v;else if(k==="STATUS")S.status=v;
+      else if(k==="CLOSED")S.closedCount=+v;else if(k==="OPEN")S.openCount=+v;
+      else if(k==="ALERTS")S.drowsyAlerts=+v;else if(k==="CLOSED_MS")S.closedMs=+v;
+      else if(k==="LONGEST_MS")S.longestMs=+v;else if(k==="UPTIME_MS")S.uptimeMs=+v;
+      else if(k==="THRESH_MS")S.thresholdMs=+v;else if(k==="MUTED")S.muted=(v==="1"||v==="true");
+    });
+  }else if(line.indexOf("EVENT ")===0){
+    var p=line.slice(6).split("|");
+    evs.unshift({id:Date.now(),ts:now,type:p[0]||"SYSTEM",text:p[1]||line,ms:+(p[2]||0)});
+    if(evs.length>500)evs.length=500;drawLog();
+  }
+  render();
+}
+async function connectWebSerial(){
+  if(!("serial" in navigator)){toast("Use Chrome or Edge for USB Serial");return}
+  try{
+    if(serialPort){
+      try{if(serialReader)await serialReader.cancel()}catch(e){}
+      try{if(serialWriter)serialWriter.releaseLock()}catch(e){}
+      try{await serialPort.close()}catch(e){}
+      serialPort=null;serialWriter=null;serialReader=null;
+      $("bSerial").textContent="Connect ESP32 (USB)";
+      if(S){S.connected=false;render()}
+      return;
+    }
+    serialPort=await navigator.serial.requestPort();
+    await serialPort.open({baudRate:115200});
+    serialWriter=serialPort.writable.getWriter();
+    $("bSerial").textContent="Disconnect USB";
+    toast("ESP32 connected via USB");
+    var dec=new TextDecoderStream();
+    serialPort.readable.pipeTo(dec.writable);
+    serialReader=dec.readable.getReader();
+    var buf="";
+    while(true){
+      var res=await serialReader.read();if(res.done)break;
+      buf+=res.value;
+      var lines=buf.split(/\r?\n/);buf=lines.pop();
+      lines.forEach(parseSerialLine);
+    }
+  }catch(e){
+    toast(e&&e.message?e.message:"Serial connection cancelled");
+    serialPort=null;serialWriter=null;serialReader=null;
+    $("bSerial").textContent="Connect ESP32 (USB)";
+  }
+}
+$("bSerial").onclick=connectWebSerial;
+$("bReset").onclick=function(){cmd("RESET","Counters reset")};
+$("bTest").onclick=function(){cmd("TEST","Buzzer test sent")};
+$("sTh").onchange=function(){cmd("THRESH_"+$("sTh").value,"Threshold updated")};
+$("cMute").onchange=function(){cmd($("cMute").checked?"MUTE_ON":"MUTE_OFF")};
+$("sFilter").onchange=drawLog;
+$("bClear").onclick=function(){evs=[];drawLog()};
+$("sPort").onchange=function(){fetch("/api/port?name="+encodeURIComponent($("sPort").value),{method:"POST"}).then(function(){toast("Port selection saved")})};
+function loadPorts(){
+  fetch("/api/ports").then(function(r){return r.json()}).then(function(a){
+    var sel=$("sPort"),cur=sel.value;
+    sel.innerHTML='<option value="auto">Auto-detect</option>'+a.map(function(p){
+      var o=document.createElement("option");o.value=p.name;o.textContent=p.desc||p.name;return o.outerHTML}).join("");
+    sel.value=cur;
+  }).catch(function(){});
+}
+$("sPort").addEventListener("focus",loadPorts);loadPorts();
+
+// ---- browser alarm ----
+var ac=null,lastBeep=0;
+$("cSound").onchange=function(){if($("cSound").checked){ac=ac||new (window.AudioContext||window.webkitAudioContext)();beep(true)}};
+function beep(force){
+  if(!$("cSound").checked||!ac)return;var n=Date.now();if(!force&&n-lastBeep<1500)return;lastBeep=n;
+  var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ac.destination);
+  o.start();o.stop(ac.currentTime+.35);
+}
+
+connect();render();
+})();
+</script>
+</body>
+</html>
