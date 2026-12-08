@@ -272,7 +272,7 @@ function render(){
     setPill(live?"ok":"wait",live?("ESP32 connected - "+s.port+(s.simulate?" (simulated)":"")):"ESP32 connected, no data");
     $("dConn").textContent=live?"Live":"No data";
     if(!live){key="nodata";verdict="No data";hint="The port is open but the ESP32 stopped sending."}
-    else if(s.status==="DROWSY"||(s.eye==="CLOSED"&&(s.closedMs||0)>=(s.thresholdMs||2000))){key="drowsy";verdict="Driver is drowsy";hint="Eyes closed too long - buzzer is sounding."}
+    else if(s.status==="DROWSY"||s.eye==="CLOSED"){key="drowsy";verdict="Driver is drowsy";hint="Eyes closed - alert active until eyes open."}
     else{key="normal";verdict="Driver is alert";hint=s.eye==="CLOSED"?"Eyes closed - blinking":"Eyes open, driving normally"}
   }
   document.body.setAttribute("data-s",key);
