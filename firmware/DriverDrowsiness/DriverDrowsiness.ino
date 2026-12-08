@@ -2,7 +2,7 @@
   Driver Drowsiness Monitor - ESP32-S3 firmware (v1.0)
 
   Hardware : ESP32-S3, IR eye-blink sensor, 16x2 I2C LCD, buzzer
-  Libraries: "LiquidCrystal I2C" (Frank de Brabander) - install from Library Manager
+  Libraries: "DIYables_LCD_I2C" - install from Library Manager
   Board    : ESP32S3 Dev Module, USB CDC On Boot = Enabled
              (only needed if you use the board's native "USB" port; leave Disabled for the "UART" port)
 
@@ -14,7 +14,7 @@
     PC -> ESP32   PING | RESET | BUZZER,TEST | MUTE,0|1 | THRESH,<ms>
 */
 #include <Wire.h>
-#include <LiquidCrystal_I2C.h>
+#include <DIYables_LCD_I2C.h>
 
 // ---------------- pins - change here if you wired differently ----------------
 const uint8_t PIN_IR     = 4;   // IR sensor OUT
@@ -32,7 +32,7 @@ const uint8_t PIN_SCL    = 9;   // LCD SCL
 #define STATE_EVERY_MS  500
 #define LCD_EVERY_MS    250
 
-LiquidCrystal_I2C lcd(LCD_ADDR, 16, 2);
+DIYables_LCD_I2C lcd(LCD_ADDR, 16, 2);
 
 bool     eyeClosed = false, drowsy = false, muted = false;
 uint32_t closedSince = 0, thresholdMs = 2000;
