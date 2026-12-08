@@ -119,7 +119,7 @@ public class DrowsinessServer {
     static String stateJson() {
         synchronized (LOCK) {
             long now = System.currentTimeMillis();
-            boolean live = connected && (now - lastData) < 3000;
+            boolean live = connected;
             String st = !connected ? "OFFLINE" : (live ? status : "NO DATA");
             return "{\"serverTime\":" + now + ",\"connected\":" + connected + ",\"live\":" + live
                     + ",\"simulate\":" + simulate + ",\"port\":\"" + esc(portName) + "\",\"message\":\"" + esc(message)
