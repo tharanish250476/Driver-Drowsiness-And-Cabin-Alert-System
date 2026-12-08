@@ -28,7 +28,7 @@ const uint8_t PIN_SCL    = 9;   // LCD SCL
 #define EYE_CLOSED_LEVEL HIGH
 
 #define FW_VERSION      "1.0"
-#define DEBOUNCE_MS     40
+#define DEBOUNCE_MS     120
 #define STATE_EVERY_MS  500
 #define LCD_EVERY_MS    250
 
@@ -104,6 +104,8 @@ void loop() {
       Serial.printf("EVENT,OPEN,%lu\n", (unsigned long)(now - closedSince));
       if (drowsy) { drowsy = false; Serial.println("EVENT,NORMAL,0"); }
     }
+    sendState(now);
+    updateLcd();
   }
 
   // --- drowsy rule: eyes shut longer than the threshold ---
