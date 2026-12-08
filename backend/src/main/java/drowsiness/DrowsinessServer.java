@@ -213,16 +213,34 @@ public class DrowsinessServer {
         return true;
     }
 
+    static long legacyClosedAt = 0;
+
     /** Understands the plain-text lines of the first firmware version. */
     static boolean legacy(String line, long now) {
         String l = line.toLowerCase();
         if (l.contains("drows") || l.contains("alert")) {
-            synchronized (LOCK) { status = "DROWSY"; eye = "CLOSED"; lastData = now; packets++; }
+            synchronized (LOCK) {
+                if (!"CLOSED".equals(eye)) {
+                    closedCount++;
+                    legacyClosedAt = now;
+                }
+                status = "DROWSY"; eye = "CLOSED"; lastData = now; packets++;
+            }
             return handleEvent("DROWSY", 0, now);
         }
         if (l.contains("normal")) {
-            synchronized (LOCK) { status = "NORMAL"; eye = "OPEN"; lastData = now; packets++; }
-            return handleEvent("NORMAL", 0, now);
+            long dur = 0;
+            synchronized (LOCK) {
+                if ("CLOSED".equals(eye)) {
+                    openCount++;
+                    if (legacyClosedAt > 0) {
+                        dur = now - legacyClosedAt;
+                        if (dur > longestMs) longestMs = dur;
+                    }
+                }
+                status = "NORMAL"; eye = "OPEN"; lastData = now; packets++;
+            }
+            return handleEvent("NORMAL", dur, now);
         }
         return false;
     }
