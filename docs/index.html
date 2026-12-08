@@ -297,9 +297,18 @@ function render(){
 }
 
 // smooth countdown ring between 0.5 s updates
+var closedStart=0;
 function frame(){
   var s=S,ms=0,th=2000;
-  if(s&&s.live){th=s.thresholdMs||2000;if(s.eye==="CLOSED")ms=s.closedMs+(performance.now()-recv)}
+  if(s&&s.live){
+    th=s.thresholdMs||2000;
+    if(s.eye==="CLOSED"||s.status==="DROWSY"){
+      if(!closedStart)closedStart=performance.now()-(s.closedMs||0);
+      ms=Math.max(s.closedMs+(performance.now()-recv),performance.now()-closedStart);
+    }else{
+      closedStart=0;
+    }
+  }else{closedStart=0;}
   var p=Math.min(1,ms/th);
   $("ring").setAttribute("stroke-dasharray",(p*C).toFixed(1)+" "+C.toFixed(1));
   $("ctimeline").textContent="Eyes closed for "+sec(ms)+" of "+sec(th);
